@@ -58,6 +58,20 @@ ADD COLUMN "収支差額" NUMBER FORMAT 'yen'
 - Amex速報（Gmail通知由来・ステータス=速報）は月次CSV取込時に確定値で上書き
 - PayPayのAmexチャージなど、手段間で二重になる取引は「支払手段」で片側のみ計上する
 
+## 正規化スクリプト（ローカル前処理用・任意）
+
+`scripts/normalize_statements.py` でCSVを取込用に前処理できる。チャット投下前に
+ローカルで正規化・重複チェックを済ませたい場合に使う（Claudeに生CSVを直接
+投下してもよい。その場合は同等の処理をClaudeが行う）。
+
+```bash
+# Amex明細を正規化（店名の全角半角ゆれ吸収・カテゴリ分類・取込ID生成）
+python3 scripts/normalize_statements.py --source amex 明細.csv > 取込用.csv
+
+# 既存取込IDと突合して重複をスキップ
+python3 scripts/normalize_statements.py --source paypay 取引履歴.csv --existing 既存ID.txt
+```
+
 ## 月次取込プロンプト（コピペ用）
 
 ```text
