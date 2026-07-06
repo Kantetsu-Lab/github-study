@@ -154,15 +154,20 @@ def match(receipts: list[dict], deals: list[dict]):
     return matched, ambiguous, unmatched
 
 
-def upload_receipt(token: str, company_id: int, file_path: str, issue_date: date, description: str) -> int:
+def upload_receipt(token: str, company_id: int, file_path: str, issue_date: date,
+                   amount: int, vendor: str) -> int:
     with open(file_path, "rb") as f:
         content = f.read()
-    res = api_request("POST", "/api/1/receipts", token, multipart={
+    multipart = {
         "company_id": str(company_id),
-        "issue_date": issue_date.isoformat(),
-        "description": description[:255],
+        "receipt_metadatum_issue_date": issue_date.isoformat(),
+        "receipt_metadatum_amount": str(amount),
+        "description": f"{vendor} ¥{amount:,}"[:255],
         "receipt": (os.path.basename(file_path), content),
-    })
+    }
+    if vendor:
+        multipart["receipt_metadatum_partner_name"] = vendor[:255]
+    res = api_request("POST", "/api/1/receipts", token, multipart=multipart)
     return res["receipt"]["id"]
 
 
@@ -240,7 +245,7 @@ def main():
     for r, deal, _ in matched:
         try:
             receipt_id = upload_receipt(token, company_id, r["file_path"], r["date"],
-                                        f"{r['vendor']} ¥{r['amount']:,}")
+                                        r["amount"], r["vendor"])
             attach_receipt_to_deal(token, company_id, deal, receipt_id)
             if verify_attachment(token, company_id, deal["id"], receipt_id):
                 print(f"OK: {r['file_path']} -> 取引 {deal['id']} (receipt {receipt_id})")
